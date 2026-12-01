@@ -229,14 +229,6 @@ public final class Location {
         switch permission {
         case .whenInUse:
             return try await requestWhenInUsePermission()
-        #if !os(tvOS)
-        case .always:
-            #if APPCLIP
-            return try await requestWhenInUsePermission()
-            #else
-            return try await requestAlwaysPermission()
-            #endif
-        #endif
         }
     }
     
@@ -465,19 +457,5 @@ public final class Location {
             asyncBridge.cancel(task: task)
         }
     }
-    
-    #if !os(tvOS)
-    /// Request authorization to get location both in foreground and background.
-    ///
-    /// - Returns: authorization obtained.
-    private func requestAlwaysPermission() async throws -> CLAuthorizationStatus {
-        let task = Tasks.LocatePermission(instance: self)
-        return try await withTaskCancellationHandler {
-            try await task.requestAlwaysPermission()
-        } onCancel: {
-            asyncBridge.cancel(task: task)
-        }
-    }
-    #endif
     
 }

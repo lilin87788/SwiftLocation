@@ -58,9 +58,6 @@ public protocol LocationManagerProtocol {
     func validatePlistConfigurationForTemporaryAccuracy(purposeKey: String) throws
     func requestWhenInUseAuthorization()
     
-    #if !os(tvOS)
-    func requestAlwaysAuthorization()
-    #endif
     func requestTemporaryFullAccuracyAuthorization(withPurposeKey purposeKey: String, completion: ((Error?) -> Void)?)
 
     // MARK: - Getting Locations

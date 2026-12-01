@@ -63,7 +63,6 @@ public class MockedLocationManager: LocationManagerProtocol {
     }
     
     public var onRequestWhenInUseAuthorization: (() -> CLAuthorizationStatus) = { .notDetermined }
-    public var onRequestAlwaysAuthorization: (() -> CLAuthorizationStatus) = { .notDetermined }
     public var onRequestValidationForTemporaryAccuracy: ((String) -> Error?) = { _ in return nil }
 
 
@@ -139,10 +138,6 @@ public class MockedLocationManager: LocationManagerProtocol {
     
     public func locationServicesEnabled() -> Bool {
         isLocationServicesEnabled
-    }
-    
-    public func requestAlwaysAuthorization() {
-        self.authorizationStatus = onRequestAlwaysAuthorization()
     }
     
     public func requestWhenInUseAuthorization() {

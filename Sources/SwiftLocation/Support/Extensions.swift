@@ -39,12 +39,6 @@ extension CLLocationManager: LocationManagerProtocol {
     /// - Parameter permission: permission you would to obtain.
     public func validatePlistConfigurationOrThrow(permission: LocationPermission) throws {
         switch permission {
-        #if !os(tvOS)
-        case .always:
-            if !Bundle.hasAlwaysAndWhenInUsePermission() {
-                throw LocationErrors.plistNotConfigured
-            }
-        #endif
         case .whenInUse:
             if !Bundle.hasWhenInUsePermission() {
                 throw LocationErrors.plistNotConfigured
@@ -103,7 +97,6 @@ extension CLAuthorizationStatus: CustomStringConvertible {
 
 extension Bundle {
     
-    private static let alwaysAndWhenInUse = "NSLocationAlwaysAndWhenInUseUsageDescription"
     private static let whenInUse = "NSLocationWhenInUseUsageDescription"
     private static let temporary = "NSLocationTemporaryUsageDescriptionDictionary"
     
@@ -118,10 +111,6 @@ extension Bundle {
     
     static func hasWhenInUsePermission() -> Bool {
         !(Bundle.main.object(forInfoDictionaryKey: whenInUse) as? String ?? "").isEmpty
-    }
-    
-    static func hasAlwaysAndWhenInUsePermission() -> Bool {
-        !(Bundle.main.object(forInfoDictionaryKey: alwaysAndWhenInUse) as? String ?? "").isEmpty
     }
     
 }

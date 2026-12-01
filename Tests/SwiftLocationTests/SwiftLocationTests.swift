@@ -31,6 +31,13 @@ final class SwiftLocationTests: XCTestCase {
     
     private var mockLocationManager: MockedLocationManager!
     private var location: Location!
+    private var grantedAuthorizationStatus: CLAuthorizationStatus {
+        #if os(macOS)
+        return .authorizedAlways
+        #else
+        return .authorizedWhenInUse
+        #endif
+    }
     
     override func setUp() {
         super.setUp()
@@ -83,24 +90,19 @@ final class SwiftLocationTests: XCTestCase {
         }
     }
     
-    #if !os(tvOS)
     /// Test request for permission with failure in plist configuration
     func testRequestPermissionsFailureWithPlistConfiguration() async throws {
-        mockLocationManager.onValidatePlistConfiguration = { permission in
-            switch permission {
-            case .always:
-                return LocationErrors.plistNotConfigured
-            case .whenInUse:
-                return nil
-            }
+        mockLocationManager.onValidatePlistConfiguration = { _ in
+            LocationErrors.plistNotConfigured
         }
         
         do {
-            let newStatus = try await location.requestPermission(.always)
+            let newStatus = try await location.requestPermission(.whenInUse)
             XCTFail("Permission should fail due to missing plist while it returned \(newStatus)")
-        } catch { }
+        } catch {
+            XCTAssertEqual(error as? LocationErrors, .plistNotConfigured)
+        }
     }
-    #endif
     
     func testRequestPermissionWhenInUseSuccess() async throws {
         do {
@@ -115,22 +117,6 @@ final class SwiftLocationTests: XCTestCase {
         }
     }
         
-    #if !os(tvOS)
-    func testRequestAlwaysSuccess() async throws {
-        do {
-            let expectedStatus = CLAuthorizationStatus.authorizedAlways
-            mockLocationManager.onRequestAlwaysAuthorization = {
-                return expectedStatus
-            }
-            
-            let newStatus = try await location.requestPermission(.always)
-            XCTAssertEqual(expectedStatus, newStatus)
-        } catch {
-            XCTFail("Request should not fail: \(error.localizedDescription)")
-        }
-    }
-    #endif
-    
     /// Test the request location permission while observing authorization status change.
     func testMonitorAuthorizationWithPermissionRequest() async throws {
         mockLocationManager.authorizationStatus = .notDetermined
@@ -147,15 +133,9 @@ final class SwiftLocationTests: XCTestCase {
         }
 
         sleep(1)
-        #if os(macOS)
-        mockLocationManager.onRequestAlwaysAuthorization = { return .authorizedAlways }
-        let newStatus = try await location.requestPermission(.always)
-        XCTAssertEqual(newStatus, .authorizedAlways)
-        #else
-        mockLocationManager.onRequestWhenInUseAuthorization = { return .authorizedWhenInUse }
+        mockLocationManager.onRequestWhenInUseAuthorization = { self.grantedAuthorizationStatus }
         let newStatus = try await location.requestPermission(.whenInUse)
-        XCTAssertEqual(newStatus, .authorizedWhenInUse)
-        #endif
+        XCTAssertEqual(newStatus, grantedAuthorizationStatus)
         
         await fulfillment(of: [exp])
     }
@@ -165,15 +145,9 @@ final class SwiftLocationTests: XCTestCase {
         mockLocationManager.authorizationStatus = .notDetermined
         XCTAssertEqual(mockLocationManager.accuracyAuthorization, .reducedAccuracy)
         
-        #if os(macOS)
-        mockLocationManager.onRequestAlwaysAuthorization = { return .authorizedAlways }
-        let newStatus = try await location.requestPermission(.always)
-        XCTAssertEqual(newStatus, .authorizedAlways)
-        #else
-        mockLocationManager.onRequestWhenInUseAuthorization = { return .authorizedWhenInUse }
+        mockLocationManager.onRequestWhenInUseAuthorization = { self.grantedAuthorizationStatus }
         let newStatus = try await location.requestPermission(.whenInUse)
-        XCTAssertEqual(newStatus, .authorizedWhenInUse)
-        #endif
+        XCTAssertEqual(newStatus, grantedAuthorizationStatus)
         
         // Test misconfigured Info.plist file
         do {
@@ -202,13 +176,8 @@ final class SwiftLocationTests: XCTestCase {
     /// Test stream of updates for locations.
     func testUpdatingLocations() async throws {
         // Request authorization
-        #if os(macOS)
-        mockLocationManager.onRequestAlwaysAuthorization = { return .authorizedAlways }
-        try await location.requestPermission(.always)
-        #else
-        mockLocationManager.onRequestWhenInUseAuthorization = { return .authorizedWhenInUse }
+        mockLocationManager.onRequestWhenInUseAuthorization = { self.grantedAuthorizationStatus }
         try await location.requestPermission(.whenInUse)
-        #endif
         let expectedValues = simulateLocationUpdates()
         var idx = 0
         for await event in try await self.location.startMonitoringLocations() {
@@ -225,13 +194,8 @@ final class SwiftLocationTests: XCTestCase {
     /// Test one shot request method.
     func testRequestLocation() async throws {
         // Request authorization
-        #if os(macOS)
-        mockLocationManager.onRequestAlwaysAuthorization = { return .authorizedAlways}
-        try await location.requestPermission(.always)
-        #else
-        mockLocationManager.onRequestWhenInUseAuthorization = { return .authorizedWhenInUse }
+        mockLocationManager.onRequestWhenInUseAuthorization = { self.grantedAuthorizationStatus }
         try await location.requestPermission(.whenInUse)
-        #endif
         // Check the return of an error
         simulateRequestLocationDelayedResponse(event: .didFailed(LocationErrors.notAuthorized))
         let e1 = try await self.location.requestLocation()
